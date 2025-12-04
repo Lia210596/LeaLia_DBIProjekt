@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Performance Vergleich - SQL vs MongoDB</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        .control-group {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        label {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        input[type="number"] {
+            padding: 10px 15px;
+            font-size: 1rem;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+            border-radius: 8px;
+            width: 150px;
+        }
+
+        input[type="number"]::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px 0 rgba(116, 79, 168, 0.75);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px 0 rgba(116, 79, 168, 0.9);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results-container {
+            display: grid;
+            gap: 20px;
+        }
+
+        .result-card {
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .result-header {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+            color: #ffd700;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .comparison-table td {
+            padding: 12px 15px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            text-align: center;
+            font-size: 1.1rem;
+        }
+
+        .comparison-table tr:first-child td {
+            background: rgba(255, 255, 255, 0.1);
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .comparison-table tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .sql-cell {
+            background: rgba(255, 165, 0, 0.2);
+        }
+
+        .mongo-cell {
+            background: rgba(0, 255, 127, 0.2);
+        }
+
+        .winner {
+            background: rgba(0, 255, 0, 0.3) !important;
+            font-weight: bold;
+            position: relative;
+        }
+
+        .winner::after {
+            content: ' 🏆';
+        }
+
+        .loading {
+            text-align: center;
+            font-size: 1.5rem;
+            padding: 40px;
+            color: #ffd700;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #ffd700;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .ascii-art {
+            text-align: center;
+            margin: 20px 0;
+            font-size: 0.9rem;
+            line-height: 1.2;
+            color: #ffd700;
+        }
+
+        .operation-label {
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .count-display {
+            background: rgba(255, 215, 0, 0.2);
+            border: 2px solid #ffd700;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚡ Performance Vergleich: SQL vs MongoDB ⚡</h1>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="countInput">Anzahl Datensätze:</label>
+                <input type="number" id="countInput" value="100" min="10" max="100000" step="10">
+                <button id="runBtn" onclick="runComparison()">🚀 Test starten</button>
+                <button id="initBtn" onclick="initDatabase()" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">🔧 DB initialisieren</button>
+            </div>
+        </div>
+
+        <div id="resultsContainer" class="results-container"></div>
+    </div>
+
+    <script>
+        async function runComparison() {
+            const count = parseInt(document.getElementById('countInput').value);
+            const btn = document.getElementById('runBtn');
+            const container = document.getElementById('resultsContainer');
+
+            if (count < 10 || count > 100000) {
+                alert('Bitte wählen Sie eine Zahl zwischen 10 und 100.000');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = '⏳ Test läuft...';
+
+            container.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Führe Performance-Tests durch...</p>
+                    <p>Dies kann einen Moment dauern...</p>
+                </div>
+            `;
+
+            try {
+                const response = await fetch('/api/performance/compare', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ count: count })
+                });
+
+                if (!response.ok) {
+                    console.error('Response Status:', response.status);
+                    console.error('Response Status Text:', response.statusText);
+                    
+                    let errorDetails = 'Test fehlgeschlagen';
+                    let errorHint = 'Stellen Sie sicher, dass beide Datenbanken laufen!';
+                    let fullError = '';
+                    
+                    try {
+                        const errorData = await response.json();
+                        console.error('Backend Error:', errorData); 
+                        console.error('Backend Error (stringified):', JSON.stringify(errorData, null, 2));
+                        console.error('Error Type:', typeof errorData);
+                        console.error('Error Keys:', Object.keys(errorData));
+                        fullError = JSON.stringify(errorData, null, 2);
+                        if (errorData.error) errorDetails = errorData.error;
+                        if (errorData.message) errorDetails += ': ' + errorData.message;
+                        if (errorData.hint) errorHint = errorData.hint;
+                    } catch (e) {
+                        console.error('Could not parse error:', e);
+                    }
+                    
+                    container.innerHTML = `
+                            ${fullError ? `<div style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 10px; margin-top: 15px; text-align: left;">
+                                <h4 style="color: #ffd700; margin-bottom: 10px;">🔍 Detaillierte Fehlermeldung:</h4>
+                                <pre style="color: #fff; font-size: 0.9rem; white-space: pre-wrap; word-wrap: break-word;">${fullError}</pre>
+                            </div>` : ''}
+                        <div class="result-card">
+                            <div class="result-header" style="color: #ff4444;">❌ Fehler</div>
+                            <p style="text-align: center; font-size: 1.1rem; margin: 15px 0;"><strong>${errorDetails}</strong></p>
+                            <p style="text-align: center; margin-top: 10px;">${errorHint}</p>
+                            <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px; margin-top: 20px;">
+                                <h3 style="color: #ffd700; margin-bottom: 10px;">🔧 Datenbanken starten:</h3>
+                                <p style="text-align: left; margin: 5px 0;">1. <strong>Docker verwenden:</strong></p>
+                                <pre style="background: rgba(0,0,0,0.3); padding: 10px; border-radius: 5px; text-align: left;">
+cd C:\\Users\\lia\\Desktop\\DBI0.2
+.\\start-databases.bat</pre>
+                                <p style="text-align: left; margin: 15px 0 5px 0;">2. <strong>Oder manuell prüfen:</strong></p>
+                                <p style="text-align: left; margin: 5px 0;">• MariaDB: Port 3306</p>
+                                <p style="text-align: left; margin: 5px 0;">• MongoDB: Port 27017</p>
+                            </div>
+                        </div>
+                    `;
+                    btn.disabled = false;
+                    btn.textContent = '🚀 Test starten';
+                    return;
+                }
+
+                const data = await response.json();
+                displayResults(data);
+            } catch (error) {
+                container.innerHTML = `
+                    <div class="result-card">
+                        <div class="result-header" style="color: #ff4444;">❌ Netzwerk-Fehler</div>
+                        <p style="text-align: center;">${error.message}</p>
+                        <p style="text-align: center; margin-top: 10px;">Ist die Web-App gestartet? (http://localhost:5200)</p>
+                    </div>
+                `;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🚀 Test starten';
+            }
+        }
+
+        function displayResults(data) {
+            const container = document.getElementById('resultsContainer');
+            
+            const asciiTable = generateAsciiTable(data);
+            
+            container.innerHTML = `
+                <div class="result-card">
+                    <div class="count-display">
+                        Count: ${data.count}
+                    </div>
+                    <div class="ascii-art">${asciiTable}</div>
+                </div>
+                
+                <div class="result-card">
+                    <div class="result-header">📊 Detaillierte Vergleichstabelle</div>
+                    <table class="comparison-table">
+                        <tr>
+                            <td>Operation</td>
+                            <td class="sql-cell">SQL (MariaDB)</td>
+                            <td class="mongo-cell">MongoDB</td>
+                        </tr>
+                        <tr>
+                            <td class="operation-label">CREATE</td>
+                            <td class="sql-cell ${data.sqlCreate < data.mongoCreate ? 'winner' : ''}">${data.sqlCreate}ms</td>
+                            <td class="mongo-cell ${data.mongoCreate < data.sqlCreate ? 'winner' : ''}">${data.mongoCreate}ms</td>
+                        </tr>
+                        <tr>
+                            <td class="operation-label">READ</td>
+                            <td class="sql-cell ${data.sqlRead < data.mongoRead ? 'winner' : ''}">${data.sqlRead}ms</td>
+                            <td class="mongo-cell ${data.mongoRead < data.sqlRead ? 'winner' : ''}">${data.mongoRead}ms</td>
+                        </tr>
+                        <tr>
+                            <td class="operation-label">UPDATE</td>
+                            <td class="sql-cell ${data.sqlUpdate < data.mongoUpdate ? 'winner' : ''}">${data.sqlUpdate}ms</td>
+                            <td class="mongo-cell ${data.mongoUpdate < data.sqlUpdate ? 'winner' : ''}">${data.mongoUpdate}ms</td>
+                        </tr>
+                        <tr>
+                            <td class="operation-label">DELETE</td>
+                            <td class="sql-cell ${data.sqlDelete < data.mongoDelete ? 'winner' : ''}">${data.sqlDelete}ms</td>
+                            <td class="mongo-cell ${data.mongoDelete < data.sqlDelete ? 'winner' : ''}">${data.mongoDelete}ms</td>
+                        </tr>
+                        <tr style="background: rgba(255,215,0,0.1);">
+                            <td colspan="3" style="text-align: center; font-weight: bold; color: #ffd700; padding: 15px 0;">
+                                📊 ERWEITERTE OPERATIONEN
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="operation-label">FILTER (WHERE)</td>
+                            <td class="sql-cell ${data.sqlFilter < data.mongoFilter ? 'winner' : ''}">${data.sqlFilter}ms</td>
+                            <td class="mongo-cell ${data.mongoFilter < data.sqlFilter ? 'winner' : ''}">${data.mongoFilter}ms</td>
+                        </tr>
+                        <tr>
+                            <td class="operation-label">PROJEKTION (SELECT)</td>
+                            <td class="sql-cell ${data.sqlProjection < data.mongoProjection ? 'winner' : ''}">${data.sqlProjection}ms</td>
+                            <td class="mongo-cell ${data.mongoProjection < data.sqlProjection ? 'winner' : ''}">${data.mongoProjection}ms</td>
+                        </tr>
+                        <tr>
+                            <td class="operation-label">SORTIERUNG (ORDER BY)</td>
+                            <td class="sql-cell ${data.sqlSort < data.mongoSort ? 'winner' : ''}">${data.sqlSort}ms</td>
+                            <td class="mongo-cell ${data.mongoSort < data.sqlSort ? 'winner' : ''}">${data.mongoSort}ms</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="result-card">
+                    <div class="result-header">🏆 Statistik</div>
+                    <table class="comparison-table">
+                        <tr>
+                            <td>Gewinner CREATE</td>
+                            <td colspan="2">${data.sqlCreate < data.mongoCreate ? '🥇 SQL' : '🥇 MongoDB'} (${Math.abs(data.sqlCreate - data.mongoCreate)}ms schneller)</td>
+                        </tr>
+                        <tr>
+                            <td>Gewinner READ</td>
+                            <td colspan="2">${data.sqlRead < data.mongoRead ? '🥇 SQL' : '🥇 MongoDB'} (${Math.abs(data.sqlRead - data.mongoRead)}ms schneller)</td>
+                        </tr>
+                        <tr>
+                            <td>Gewinner UPDATE</td>
+                            <td colspan="2">${data.sqlUpdate < data.mongoUpdate ? '🥇 SQL' : '🥇 MongoDB'} (${Math.abs(data.sqlUpdate - data.mongoUpdate)}ms schneller)</td>
+                        </tr>
+                        <tr>
+                            <td>Gewinner DELETE</td>
+                            <td colspan="2">${data.sqlDelete < data.mongoDelete ? '🥇 SQL' : '🥇 MongoDB'} (${Math.abs(data.sqlDelete - data.mongoDelete)}ms schneller)</td>
+                        </tr>
+                        <tr style="background: rgba(255,215,0,0.1);">
+                            <td colspan="3" style="text-align: center; font-weight: bold; color: #ffd700;">
+                                Erweiterte Operationen
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Gewinner FILTER</td>
+                            <td colspan="2">${data.sqlFilter < data.mongoFilter ? '🥇 SQL' : '🥇 MongoDB'} (${Math.abs(data.sqlFilter - data.mongoFilter)}ms schneller)</td>
+                        </tr>
+                        <tr>
+                            <td>Gewinner PROJEKTION</td>
+                            <td colspan="2">${data.sqlProjection < data.mongoProjection ? '🥇 SQL' : '🥇 MongoDB'} (${Math.abs(data.sqlProjection - data.mongoProjection)}ms schneller)</td>
+                        </tr>
+                        <tr>
+                            <td>Gewinner SORTIERUNG</td>
+                            <td colspan="2">${data.sqlSort < data.mongoSort ? '🥇 SQL' : '🥇 MongoDB'} (${Math.abs(data.sqlSort - data.mongoSort)}ms schneller)</td>
+                        </tr>
+                    </table>
+                </div>
+            `;
+        }
+
+        function generateAsciiTable(data) {
+            const lines = [];
+
+            return lines.join('\n');
+        }
+
+        function padTime(ms) {
+            const str = ms + 'ms';
+            return str.padEnd(6, ' ');
+        }
+
+        window.addEventListener('load', () => {
+            console.log('Performance-Vergleich geladen');
+        });
+
+        async function initDatabase() {
+            const btn = document.getElementById('initBtn');
+            const container = document.getElementById('resultsContainer');
+            
+            btn.disabled = true;
+            btn.textContent = '⏳ Initialisiere...';
+            
+            container.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Initialisiere Datenbank...</p>
+                    <p>Lösche alte Daten und erstelle neue Testdaten...</p>
+                </div>
+            `;
+            
+            try {
+                const response = await fetch('/api/performance/init-database', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    container.innerHTML = `
+                        <div class="result-card">
+                            <div class="result-header" style="color: #00ff00;">✅ Erfolgreich!</div>
+                            <p style="text-align: center; font-size: 1.2rem; margin: 20px 0;">
+                                <strong>${data.message}</strong>
+                            </p>
+                            <div style="background: rgba(0,255,0,0.1); padding: 20px; border-radius: 10px; margin-top: 20px;">
+                                <h3 style="color: #ffd700; margin-bottom: 15px;">📊 Erstellte Daten:</h3>
+                                <p style="text-align: left; margin: 10px 0;">✅ ${data.benutzer} Benutzer (IDs 1-10)</p>
+                                <p style="text-align: left; margin: 10px 0;">✅ ${data.buecher} Bücher (IDs 1-50)</p>
+                                <p style="text-align: left; margin: 10px 0;">✅ 0 Ausleihungen (bereit für Tests)</p>
+                            </div>
+                            <div style="margin-top: 30px; padding: 20px; background: rgba(255,215,0,0.2); border-radius: 10px;">
+                                <p style="text-align: center; font-size: 1.1rem;">
+                                    🚀 <strong>Bereit!</strong> Starten Sie jetzt einen Performance-Test!
+                                </p>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `
+                        <div class="result-card">
+                            <div class="result-header" style="color: #ff4444;">❌ Fehler</div>
+                            <p style="text-align: center;">${data.error || 'Initialisierung fehlgeschlagen'}</p>
+                            <p style="text-align: center; margin-top: 10px;">${data.message || ''}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                container.innerHTML = `
+                    <div class="result-card">
+                        <div class="result-header" style="color: #ff4444;">❌ Fehler</div>
+                        <p style="text-align: center;">${error.message}</p>
+                    </div>
+                `;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔧 DB initialisieren';
+            }
+        }
+    </script>
+</body>
+</html>
+

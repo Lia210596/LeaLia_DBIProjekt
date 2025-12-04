@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Bibliothek - CRUD Verwaltung</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        h1 { color: #333; margin-bottom: 30px; }
+        h2 { color: #555; margin-top: 30px; border-bottom: 2px solid #007bff; padding-bottom: 10px; }
+        
+        /* Buttons */
+        button { padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-right: 5px; }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        .btn-success { background: #28a745; }
+        .btn-success:hover { background: #218838; }
+        .btn-danger { background: #dc3545; }
+        .btn-danger:hover { background: #c82333; }
+        .btn-warning { background: #ffc107; color: #333; }
+        .btn-warning:hover { background: #e0a800; }
+        .btn-secondary { background: #6c757d; }
+        .btn-secondary:hover { background: #5a6268; }
+        
+        /* Table */
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #f8f9fa; font-weight: 600; color: #495057; }
+        tr:hover { background: #f8f9fa; }
+        
+        /* Forms */
+        .form-section { background: #f8f9fa; padding: 20px; border-radius: 5px; margin: 20px 0; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; color: #495057; }
+        input[type="text"], input[type="date"], select { 
+            width: 100%; padding: 10px; border: 1px solid #ced4da; border-radius: 4px; font-size: 14px;
+        }
+        input:focus, select:focus { outline: none; border-color: #007bff; box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25); }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .checkbox-group { display: flex; align-items: center; }
+        .checkbox-group input[type="checkbox"] { width: auto; margin-right: 8px; }
+        
+        /* Messages */
+        .message { padding: 12px 20px; margin: 15px 0; border-radius: 4px; display: none; }
+        .message.show { display: block; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .loading { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        .info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        
+        /* Search Section */
+        .search-section { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .search-section input { flex: 1; max-width: 300px; min-width: 200px; }
+        
+        /* Modal */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); }
+        .modal.show { display: flex; align-items: center; justify-content: center; }
+        .modal-content { background: white; padding: 30px; border-radius: 8px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-header h2 { margin: 0; }
+        .close { font-size: 28px; font-weight: bold; cursor: pointer; color: #aaa; line-height: 1; }
+        .close:hover { color: #000; }
+        
+        /* Status badges */
+        .status-active { color: #856404; background: #fff3cd; padding: 4px 8px; border-radius: 3px; font-size: 12px; font-weight: 600; }
+        .status-returned { color: #155724; background: #d4edda; padding: 4px 8px; border-radius: 3px; font-size: 12px; font-weight: 600; }
+        
+        /* Empty state */
+        .empty-state { text-align: center; padding: 40px; color: #6c757d; }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .form-row { grid-template-columns: 1fr; }
+            .search-section { flex-direction: column; align-items: stretch; }
+            .search-section input { max-width: 100%; }
+            table { font-size: 12px; }
+            th, td { padding: 8px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>📚 Bibliothek - Ausleihungen CRUD Verwaltung</h1>
+    
+    <div id="messageBox" class="message"></div>
+
+    <!-- Create Section -->
+    <div class="form-section">
+        <h2>➕ Neue Ausleihe erstellen</h2>
+        <form id="createForm" onsubmit="createAusleihe(event)">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="newBenutzerId">Benutzer ID *</label>
+                    <input type="text" id="newBenutzerId" required placeholder="z.B. USER001">
+                </div>
+                <div class="form-group">
+                    <label for="newBuchId">Buch ID *</label>
+                    <input type="text" id="newBuchId" required placeholder="z.B. BOOK001">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="newAusleihDatum">Ausleihdatum *</label>
+                    <input type="date" id="newAusleihDatum" required>
+                </div>
+                <div class="form-group">
+                    <label for="newRueckgabeDatum">Rückgabedatum (optional)</label>
+                    <input type="date" id="newRueckgabeDatum">
+                </div>
+            </div>
+            <div class="form-group checkbox-group">
+                <input type="checkbox" id="newIstZurueckgegeben">
+                <label for="newIstZurueckgegeben" style="margin-bottom: 0;">Bereits zurückgegeben</label>
+            </div>
+            <button type="submit" class="btn-success">✓ Ausleihe erstellen</button>
+            <button type="button" onclick="resetCreateForm()">↻ Zurücksetzen</button>
+        </form>
+    </div>
+
+    <!-- Search/Filter Section -->
+    <div class="form-section">
+        <h2>🔍 Ausleihungen suchen & filtern</h2>
+        <div class="search-section">
+            <input type="text" id="searchBenutzerId" placeholder="Benutzer ID eingeben...">
+            <button onclick="searchByBenutzer()">Nach Benutzer suchen</button>
+            <button onclick="loadAll()" class="btn-success">Alle anzeigen</button>
+            <button onclick="filterActive()" class="btn-warning">Nur Aktive</button>
+            <button onclick="filterReturned()" class="btn-secondary">Nur Zurückgegebene</button>
+        </div>
+    </div>
+
+    <!-- Table Section -->
+    <h2>📋 Ausleihungen Liste</h2>
+    <div style="overflow-x: auto;">
+        <table id="ausleihTable">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Benutzer ID</th>
+                <th>Buch ID</th>
+                <th>Ausleihdatum</th>
+                <th>Rückgabedatum</th>
+                <th>Status</th>
+                <th>Aktionen</th>
+            </tr>
+            </thead>
+            <tbody id="tableBody">
+                <tr>
+                    <td colspan="7" class="empty-state">Lade Daten...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="editModal" class="modal" onclick="if(event.target === this) closeEditModal()">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>✏️ Ausleihe bearbeiten</h2>
+            <span class="close" onclick="closeEditModal()">&times;</span>
+        </div>
+        <form id="editForm" onsubmit="updateAusleihe(event)">
+            <input type="hidden" id="editId">
+            <div class="form-group">
+                <label for="editBenutzerId">Benutzer ID *</label>
+                <input type="text" id="editBenutzerId" required>
+            </div>
+            <div class="form-group">
+                <label for="editBuchId">Buch ID *</label>
+                <input type="text" id="editBuchId" required>
+            </div>
+            <div class="form-group">
+                <label for="editAusleihDatum">Ausleihdatum *</label>
+                <input type="date" id="editAusleihDatum" required>
+            </div>
+            <div class="form-group">
+                <label for="editRueckgabeDatum">Rückgabedatum</label>
+                <input type="date" id="editRueckgabeDatum">
+            </div>
+            <div class="form-group checkbox-group">
+                <input type="checkbox" id="editIstZurueckgegeben">
+                <label for="editIstZurueckgegeben" style="margin-bottom: 0;">Zurückgegeben</label>
+            </div>
+            <div style="margin-top: 20px;">
+                <button type="submit" class="btn-success">💾 Speichern</button>
+                <button type="button" onclick="closeEditModal()" class="btn-secondary">Abbrechen</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const API_URL = '/api/ausleihung';
+    let allData = [];
+    const REQUEST_TIMEOUT = 10000; 
+
+    window.addEventListener('error', (event) => {
+        console.error('Global error:', event.error);
+        if (typeof showMessage === 'function') {
+            showMessage('Ein Fehler ist aufgetreten. Bitte Seite neu laden.', 'error');
+        }
+        event.preventDefault();
+    });
+
+    window.addEventListener('unhandledrejection', (event) => {
+        console.error('Unhandled promise rejection:', event.reason);
+        console.error('Promise:', event.promise);
+        
+        if (typeof showMessage === 'function') {
+            const message = event.reason?.message || event.reason || 'Netzwerkfehler';
+            showMessage(`Fehler: ${message}`, 'error');
+        }
+        
+        event.preventDefault(); 
+    });
+
+    async function fetchWithTimeout(url, options = {}, timeout = REQUEST_TIMEOUT) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), timeout);
+        
+        try {
+            const response = await fetch(url, {
+                ...options,
+                signal: controller.signal
+            });
+            clearTimeout(timeoutId);
+            return response;
+        } catch (error) {
+            clearTimeout(timeoutId);
+            if (error.name === 'AbortError') {
+                throw new Error('Request timeout - Server antwortet nicht');
+            }
+            throw error;
+        }
+    }
+
+    window.addEventListener('DOMContentLoaded', async function() {
+        console.log('DOM loaded, initializing...');
+        
+        try {
+            const requiredElements = [
+                'newAusleihDatum',
+                'messageBox',
+                'tableBody',
+                'newBenutzerId',
+                'newBuchId'
+            ];
+            
+            const missingElements = requiredElements.filter(id => !document.getElementById(id));
+            if (missingElements.length > 0) {
+                console.error('Missing DOM elements:', missingElements);
+                throw new Error(`Fehlende Elemente: ${missingElements.join(', ')}`);
+            }
+            
+            setTodayDate();
+            
+            await loadAll().catch(error => {
+                console.error('Error loading initial data:', error);
+                showMessage(`Fehler beim Laden: ${error.message}`, 'error');
+                showEmptyState('Fehler beim Laden der Daten - Bitte Seite neu laden');
+            });
+            
+        } catch (error) {
+            console.error('Initialization error:', error);
+            if (document.getElementById('messageBox')) {
+                showMessage('Fehler beim Laden der Seite', 'error');
+            }
+        }
+    });
+    
+    if (document.readyState === 'loading') {
+    } else {
+        window.addEventListener('load', async function() {
+            console.log('Window loaded (fallback)');
+            if (!document.getElementById('newAusleihDatum')?.value) {
+                try {
+                    setTodayDate();
+                    await loadAll().catch(error => {
+                        console.error('Error loading data (fallback):', error);
+                    });
+                } catch (error) {
+                    console.error('Fallback initialization error:', error);
+                }
+            }
+        });
+    }
+
+    function setTodayDate() {
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('newAusleihDatum').value = today;
+    }
+
+    function showMessage(message, type = 'info') {
+        const messageBox = document.getElementById('messageBox');
+        messageBox.className = `message ${type} show`;
+        messageBox.textContent = message;
+        
+        if (type !== 'loading') {
+            setTimeout(() => {
+                messageBox.className = 'message';
+            }, 4000);
+        }
+    }
+
+    async function createAusleihe(event) {
+        event.preventDefault();
+        
+        const newAusleihe = {
+            benutzerId: document.getElementById('newBenutzerId').value.trim(),
+            buchId: document.getElementById('newBuchId').value.trim(),
+            ausleihDatum: document.getElementById('newAusleihDatum').value,
+            rueckgabeDatum: document.getElementById('newRueckgabeDatum').value || null,
+            istZurueckgegeben: document.getElementById('newIstZurueckgegeben').checked
+        };
+
+        try {
+            showMessage('Erstelle neue Ausleihe...', 'loading');
+            console.log('Creating:', newAusleihe);
+            
+            const response = await fetchWithTimeout(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(newAusleihe)
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`HTTP ${response.status}: ${errorText}`);
+            }
+
+            const created = await response.json();
+            console.log('Created:', created);
+            
+            showMessage('✓ Ausleihe erfolgreich erstellt!', 'success');
+            resetCreateForm();
+            await loadAll();
+        } catch (error) {
+            console.error('Error creating:', error);
+            showMessage(`Fehler beim Erstellen: ${error.message}`, 'error');
+        }
+    }
+
+    function resetCreateForm() {
+        document.getElementById('createForm').reset();
+        setTodayDate();
+    }
+
+    async function loadAll() {
+        try {
+            showMessage('Lade alle Ausleihungen...', 'loading');
+            console.log('Fetching all from:', API_URL);
+            
+            const response = await fetchWithTimeout(API_URL);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            allData = await response.json();
+            console.log('Loaded data:', allData.length, 'items');
+            
+            renderTable(allData);
+            showMessage(`✓ ${allData.length} Ausleihung(en) geladen`, 'success');
+        } catch (error) {
+            console.error('Error loading:', error);
+            showMessage(`Fehler beim Laden: ${error.message}`, 'error');
+            showEmptyState('Fehler beim Laden der Daten');
+        }
+    }
+
+    async function searchByBenutzer() {
+        const benutzerId = document.getElementById('searchBenutzerId').value.trim();
+        if (!benutzerId) {
+            showMessage('Bitte Benutzer ID eingeben', 'error');
+            return;
+        }
+
+        try {
+            showMessage(`Suche nach Benutzer ${benutzerId}...`, 'loading');
+            console.log('Searching for:', benutzerId);
+            
+            const response = await fetchWithTimeout(`${API_URL}/${benutzerId}`);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            const data = await response.json();
+            console.log('Search results:', data.length, 'items');
+            
+            renderTable(data);
+            showMessage(`✓ ${data.length} Ausleihung(en) für Benutzer "${benutzerId}" gefunden`, 'success');
+        } catch (error) {
+            console.error('Error searching:', error);
+            showMessage(`Fehler bei der Suche: ${error.message}`, 'error');
+        }
+    }
+
+    function filterActive() {
+        try {
+            const filtered = allData.filter(item => !item.istZurueckgegeben);
+            renderTable(filtered);
+            showMessage(`${filtered.length} aktive Ausleihung(en)`, 'info');
+        } catch (error) {
+            console.error('Error filtering active:', error);
+            showMessage('Fehler beim Filtern', 'error');
+        }
+    }
+
+    function filterReturned() {
+        try {
+            const filtered = allData.filter(item => item.istZurueckgegeben);
+            renderTable(filtered);
+            showMessage(`${filtered.length} zurückgegebene Ausleihung(en)`, 'info');
+        } catch (error) {
+            console.error('Error filtering returned:', error);
+            showMessage('Fehler beim Filtern', 'error');
+        }
+    }
+
+    function openEditModal(item) {
+        try {
+            console.log('Opening edit modal for:', item);
+            
+            if (!item || !item.id) {
+                throw new Error('Ungültiges Item');
+            }
+            
+            document.getElementById('editId').value = item.id;
+            document.getElementById('editBenutzerId').value = item.benutzerId || '';
+            document.getElementById('editBuchId').value = item.buchId || '';
+            document.getElementById('editAusleihDatum').value = item.ausleihDatum ? item.ausleihDatum.split('T')[0] : '';
+            document.getElementById('editRueckgabeDatum').value = item.rueckgabeDatum ? item.rueckgabeDatum.split('T')[0] : '';
+            document.getElementById('editIstZurueckgegeben').checked = item.istZurueckgegeben || false;
+            
+            document.getElementById('editModal').classList.add('show');
+        } catch (error) {
+            console.error('Error opening edit modal:', error);
+            showMessage(`Fehler beim Öffnen: ${error.message}`, 'error');
+        }
+    }
+
+    function closeEditModal() {
+        try {
+            document.getElementById('editModal').classList.remove('show');
+        } catch (error) {
+            console.error('Error closing modal:', error);
+        }
+    }
+
+    async function updateAusleihe(event) {
+        event.preventDefault();
+        
+        const id = document.getElementById('editId').value;
+        const updatedAusleihe = {
+            id: id,
+            benutzerId: document.getElementById('editBenutzerId').value.trim(),
+            buchId: document.getElementById('editBuchId').value.trim(),
+            ausleihDatum: document.getElementById('editAusleihDatum').value,
+            rueckgabeDatum: document.getElementById('editRueckgabeDatum').value || null,
+            istZurueckgegeben: document.getElementById('editIstZurueckgegeben').checked
+        };
+
+        try {
+            showMessage('Aktualisiere Ausleihe...', 'loading');
+            console.log('Updating:', updatedAusleihe);
+            
+            await fetchWithTimeout(`${API_URL}/${id}`, { method: 'DELETE' });
+            
+            const response = await fetchWithTimeout(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(updatedAusleihe)
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            console.log('Updated successfully');
+            showMessage('✓ Ausleihe erfolgreich aktualisiert!', 'success');
+            closeEditModal();
+            await loadAll();
+        } catch (error) {
+            console.error('Error updating:', error);
+            showMessage(`Fehler beim Aktualisieren: ${error.message}`, 'error');
+        }
+    }
+
+    async function deleteAusleihe(id, benutzerId) {
+        if (!confirm(`Ausleihe von Benutzer "${benutzerId}" wirklich löschen?`)) return;
+
+        try {
+            showMessage('Lösche Ausleihe...', 'loading');
+            console.log('Deleting:', id);
+            
+            const response = await fetchWithTimeout(`${API_URL}/${id}`, {
+                method: 'DELETE'
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            console.log('Deleted successfully');
+            showMessage('✓ Ausleihe erfolgreich gelöscht!', 'success');
+            await loadAll();
+        } catch (error) {
+            console.error('Error deleting:', error);
+            showMessage(`Fehler beim Löschen: ${error.message}`, 'error');
+        }
+    }
+
+    function renderTable(data) {
+        try {
+            const tbody = document.getElementById('tableBody');
+            
+            if (!tbody) {
+                console.error('Table body element not found');
+                return;
+            }
+            
+            if (!data || data.length === 0) {
+                showEmptyState('Keine Daten gefunden');
+                return;
+            }
+
+            if (data.length > 1000) {
+                console.warn(`Rendering ${data.length} items - this may take a while`);
+                showMessage(`⚠️ ${data.length} Einträge - Rendering kann dauern...`, 'info');
+            }
+
+            tbody.innerHTML = '';
+
+        const fragment = document.createDocumentFragment();
+
+        data.forEach((item, index) => {
+            if (index > 500) {
+                if (index === 501) {
+                    const warningRow = document.createElement('tr');
+                    warningRow.innerHTML = `
+                        <td colspan="7" style="text-align:center; padding:20px; background:#fff3cd; color:#856404;">
+                            ⚠️ Nur erste 500 von ${data.length} Einträgen angezeigt. Nutze die Suchfunktion zum Filtern.
+                        </td>
+                    `;
+                    fragment.appendChild(warningRow);
+                }
+                return;
+            }
+
+            const row = document.createElement('tr');
+            
+            const statusBadge = item.istZurueckgegeben 
+                ? '<span class="status-returned">✓ Zurückgegeben</span>'
+                : '<span class="status-active">⏳ Aktiv</span>';
+            
+            const escapeHtml = (str) => {
+                if (!str) return 'N/A';
+                return String(str).replace(/[&<>"']/g, (char) => {
+                    const escapeMap = {'&': '&amp;','<': '&lt;','>': '&gt;','"': '&quot;',"'": '&#39;'};
+                    return escapeMap[char];
+                });
+            };
+            
+            const idShort = item.id ? escapeHtml(item.id.substring(0, 8)) + '...' : 'N/A';
+            const benutzerId = escapeHtml(item.benutzerId);
+            const buchId = escapeHtml(item.buchId);
+            
+            row.innerHTML = `
+                <td title="${escapeHtml(item.id)}">${idShort}</td>
+                <td><strong>${benutzerId}</strong></td>
+                <td>${buchId}</td>
+                <td>${formatDate(item.ausleihDatum)}</td>
+                <td>${formatDate(item.rueckgabeDatum)}</td>
+                <td>${statusBadge}</td>
+                <td style="white-space: nowrap;">
+                    <button class="btn-warning edit-btn" title="Bearbeiten">✏️ Edit</button>
+                    <button class="btn-danger delete-btn" title="Löschen">🗑️ Del</button>
+                </td>
+            `;
+            
+            try {
+                const editBtn = row.querySelector('.edit-btn');
+                const deleteBtn = row.querySelector('.delete-btn');
+                
+                if (editBtn) {
+                    editBtn.addEventListener('click', () => openEditModal(item));
+                }
+                if (deleteBtn) {
+                    deleteBtn.addEventListener('click', () => deleteAusleihe(item.id, item.benutzerId));
+                }
+            } catch (error) {
+                console.error('Error attaching event listeners:', error);
+            }
+            
+            fragment.appendChild(row);
+        });
+
+        tbody.appendChild(fragment);
+        
+        } catch (error) {
+            console.error('Error rendering table:', error);
+            showMessage('Fehler beim Anzeigen der Daten', 'error');
+            showEmptyState('Fehler beim Rendern der Tabelle');
+        }
+    }
+
+    function formatDate(dateString) {
+        if (!dateString) return '-';
+        try {
+            return new Date(dateString).toLocaleDateString('de-DE');
+        } catch (error) {
+            console.error('Error formatting date:', dateString, error);
+            return dateString || '-';
+        }
+    }
+
+    function showEmptyState(message) {
+        try {
+            const tbody = document.getElementById('tableBody');
+            if (tbody) {
+                tbody.innerHTML = `<tr><td colspan="7" class="empty-state">${message || 'Keine Daten'}</td></tr>`;
+            }
+        } catch (error) {
+            console.error('Error showing empty state:', error);
+        }
+    }
+</script>
+</body>
+</html>
+

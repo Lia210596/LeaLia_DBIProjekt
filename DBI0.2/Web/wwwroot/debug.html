@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Console - CRUD Status</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            margin: 0;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #4ec9b0;
+            border-bottom: 2px solid #4ec9b0;
+            padding-bottom: 10px;
+        }
+        .section {
+            background: #252526;
+            border: 1px solid #3e3e42;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .section h2 {
+            color: #569cd6;
+            margin-top: 0;
+        }
+        .status {
+            padding: 8px 12px;
+            border-radius: 4px;
+            margin: 5px 0;
+            display: inline-block;
+        }
+        .status.ok {
+            background: #1e3a1e;
+            color: #4ec9b0;
+            border: 1px solid #4ec9b0;
+        }
+        .status.error {
+            background: #3a1e1e;
+            color: #f48771;
+            border: 1px solid #f48771;
+        }
+        .status.warning {
+            background: #3a3a1e;
+            color: #dcdcaa;
+            border: 1px solid #dcdcaa;
+        }
+        button {
+            background: #0e639c;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #1177bb;
+        }
+        pre {
+            background: #1e1e1e;
+            border: 1px solid #3e3e42;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            color: #ce9178;
+        }
+        .log {
+            font-size: 12px;
+            line-height: 1.6;
+        }
+        .log .error { color: #f48771; }
+        .log .success { color: #4ec9b0; }
+        .log .info { color: #569cd6; }
+        .log .warn { color: #dcdcaa; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 CRUD Debug Console</h1>
+        
+        <div class="section">
+            <h2>Server Status</h2>
+            <div id="serverStatus">
+                <span class="status warning">⏳ Prüfe...</span>
+            </div>
+            <button onclick="checkServer()">🔄 Server prüfen</button>
+        </div>
+
+        <div class="section">
+            <h2>API Status</h2>
+            <div id="apiStatus">
+                <span class="status warning">⏳ Prüfe...</span>
+            </div>
+            <button onclick="checkAPI()">🔄 API prüfen</button>
+        </div>
+
+        <div class="section">
+            <h2>Console Errors</h2>
+            <div id="errorCount">
+                <span class="status ok">✓ Keine "Uncaught" Fehler</span>
+            </div>
+            <button onclick="checkConsoleErrors()">🔍 Console prüfen</button>
+        </div>
+
+        <div class="section">
+            <h2>Quick Actions</h2>
+            <button onclick="window.location.href='http://localhost:5200/crud.html'">▶️ CRUD öffnen</button>
+            <button onclick="window.location.reload()">🔄 Diese Seite neu laden</button>
+            <button onclick="clearLogs()">🗑️ Logs löschen</button>
+        </div>
+
+        <div class="section">
+            <h2>Debug Logs</h2>
+            <div id="logs" class="log"></div>
+        </div>
+    </div>
+
+    <script>
+        let logs = [];
+
+        function addLog(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString('de-DE');
+            logs.unshift(`[${timestamp}] ${message}`);
+            if (logs.length > 50) logs.pop();
+            
+            const logsDiv = document.getElementById('logs');
+            logsDiv.innerHTML = logs.map(log => {
+                const className = log.includes('✓') ? 'success' : 
+                                 log.includes('✗') ? 'error' : 
+                                 log.includes('⚠') ? 'warn' : 'info';
+                return `<div class="${className}">${log}</div>`;
+            }).join('');
+        }
+
+        function clearLogs() {
+            logs = [];
+            document.getElementById('logs').innerHTML = '<div class="info">Logs gelöscht</div>';
+        }
+
+        async function checkServer() {
+            addLog('Prüfe Server auf Port 5200...');
+            const statusDiv = document.getElementById('serverStatus');
+            statusDiv.innerHTML = '<span class="status warning">⏳ Prüfe...</span>';
+
+            try {
+                const response = await fetch('http://localhost:5200/', {
+                    method: 'GET',
+                    mode: 'cors'
+                });
+                
+                if (response.ok || response.status === 404) {
+                    statusDiv.innerHTML = '<span class="status ok">✓ Server läuft auf Port 5200</span>';
+                    addLog('✓ Server antwortet (Status: ' + response.status + ')');
+                } else {
+                    statusDiv.innerHTML = '<span class="status error">✗ Server antwortet mit Fehler: ' + response.status + '</span>';
+                    addLog('⚠ Server antwortet mit Status: ' + response.status);
+                }
+            } catch (error) {
+                statusDiv.innerHTML = '<span class="status error">✗ Server läuft NICHT</span>';
+                addLog('✗ Server nicht erreichbar: ' + error.message);
+            }
+        }
+
+        async function checkAPI() {
+            addLog('Prüfe API Endpunkt...');
+            const statusDiv = document.getElementById('apiStatus');
+            statusDiv.innerHTML = '<span class="status warning">⏳ Prüfe...</span>';
+
+            try {
+                const response = await fetch('http://localhost:5200/api/ausleihung');
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    statusDiv.innerHTML = `<span class="status ok">✓ API funktioniert (${data.length} Einträge)</span>`;
+                    addLog(`✓ API OK - ${data.length} Ausleihungen geladen`);
+                } else {
+                    statusDiv.innerHTML = '<span class="status error">✗ API Fehler: ' + response.status + '</span>';
+                    addLog('✗ API Fehler: Status ' + response.status);
+                }
+            } catch (error) {
+                statusDiv.innerHTML = '<span class="status error">✗ API nicht erreichbar</span>';
+                addLog('✗ API nicht erreichbar: ' + error.message);
+            }
+        }
+
+        function checkConsoleErrors() {
+            addLog('Console-Fehler werden in der Browser-Console (F12) angezeigt');
+            const errorDiv = document.getElementById('errorCount');
+            errorDiv.innerHTML = '<span class="status ok">✓ Öffne F12 → Console Tab um Fehler zu sehen</span>';
+            
+            console.log('%c📊 CRUD Debug Check', 'color: #4ec9b0; font-size: 16px; font-weight: bold;');
+            console.log('%c✓ Wenn du "Uncaught (in promise)" siehst, ist der Fix nicht geladen!', 'color: #f48771;');
+            console.log('%c✓ Drücke STRG+F5 für Hard Reload', 'color: #dcdcaa;');
+        }
+
+        window.addEventListener('load', () => {
+            addLog('Debug Console gestartet');
+            setTimeout(checkServer, 500);
+            setTimeout(checkAPI, 1500);
+        });
+
+        window.addEventListener('error', (event) => {
+            addLog('✗ JavaScript Fehler: ' + event.message);
+        });
+
+        window.addEventListener('unhandledrejection', (event) => {
+            addLog('✗ Unhandled Promise: ' + (event.reason?.message || event.reason));
+        });
+    </script>
+</body>
+</html>
+

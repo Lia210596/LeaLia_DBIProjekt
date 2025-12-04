@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DBI0.2 - Startseite</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            font-size: 3rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: rgba(255,255,255,0.9);
+            font-size: 1.2rem;
+            margin-bottom: 50px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+
+        .card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .card-icon {
+            font-size: 4rem;
+            margin-bottom: 15px;
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .card-description {
+            font-size: 0.95rem;
+            color: #666;
+            line-height: 1.5;
+        }
+
+        .card.performance {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .card.performance .card-title,
+        .card.performance .card-description {
+            color: white;
+        }
+
+        .info-box {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            color: white;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .info-box h3 {
+            margin-bottom: 10px;
+            font-size: 1.3rem;
+        }
+
+        .info-box p {
+            line-height: 1.6;
+            opacity: 0.9;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 DBI0.2 Dashboard</h1>
+        <p class="subtitle">Datenbank Performance Vergleich: SQL vs MongoDB</p>
+
+        <div class="cards">
+            <a href="performance.html" class="card performance">
+                <div class="card-icon">⚡</div>
+                <div class="card-title">Performance Tests</div>
+                <div class="card-description">
+                    Vergleichen Sie die Geschwindigkeit von SQL und MongoDB bei CRUD-Operationen
+                </div>
+            </a>
+
+            <a href="crud.html" class="card">
+                <div class="card-icon">📝</div>
+                <div class="card-title">CRUD Verwaltung</div>
+                <div class="card-description">
+                    Ausleihungen erstellen, lesen, aktualisieren und löschen
+                </div>
+            </a>
+
+            <a href="debug.html" class="card">
+                <div class="card-icon">🔍</div>
+                <div class="card-title">Debug Console</div>
+                <div class="card-description">
+                    Entwickler-Tools und API-Tests
+                </div>
+            </a>
+
+            <a href="test.html" class="card">
+                <div class="card-icon">🧪</div>
+                <div class="card-title">Test Suite</div>
+                <div class="card-description">
+                    Automatisierte Tests und Validierung
+                </div>
+            </a>
+        </div>
+
+        <div class="info-box">
+            <h3>📊 Verfügbare Tests</h3>
+            <p>
+                Die Performance-Tests unterstützen 10 bis 100.000 Datensätze und messen CREATE, READ, UPDATE und DELETE Operationen.
+                Vergleichen Sie die Ergebnisse in Echtzeit!
+            </p>
+        </div>
+    </div>
+</body>
+</html>
+

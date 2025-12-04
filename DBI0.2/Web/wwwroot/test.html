@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Server Status Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .status-box {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .success { color: #28a745; font-weight: bold; }
+        .error { color: #dc3545; font-weight: bold; }
+        .waiting { color: #ffc107; font-weight: bold; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+        pre {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+        .info { background: #d1ecf1; padding: 15px; border-radius: 4px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Server Status & Test</h1>
+    
+    <div class="status-box">
+        <h2>Server Verbindungstest</h2>
+        <p id="status" class="waiting">⏳ Klicke auf "Server testen"...</p>
+        <button onclick="testServer()">🔄 Server testen</button>
+        <button onclick="testAPI()">📡 API testen</button>
+        <button onclick="window.location.href='http://localhost:5200/crud.html'">▶️ CRUD Frontend öffnen</button>
+    </div>
+
+    <div class="status-box">
+        <h2>📊 Testergebnisse</h2>
+        <pre id="results">Noch keine Tests ausgeführt...</pre>
+    </div>
+    
+    <script>
+        async function testServer() {
+            const statusEl = document.getElementById('status');
+            const resultsEl = document.getElementById('results');
+            
+            statusEl.className = 'waiting';
+            statusEl.textContent = '⏳ Teste Verbindung zu http://localhost:5200...';
+            
+            try {
+                const response = await fetch('http://localhost:5200/', {
+                    method: 'GET',
+                    mode: 'cors'
+                });
+                
+                if (response.ok) {
+                    statusEl.className = 'success';
+                    statusEl.textContent = '✅ SERVER LÄUFT! (Port 5200)';
+                    resultsEl.textContent = `✓ Status: ${response.status}\n✓ Server ist erreichbar\n✓ Du kannst jetzt das Frontend öffnen`;
+                } else {
+                    statusEl.className = 'error';
+                    statusEl.textContent = `⚠️ Server antwortet mit Fehler: ${response.status}`;
+                    resultsEl.textContent = `Status: ${response.status}\nServer läuft, aber mit Fehler.`;
+                }
+            } catch (error) {
+                statusEl.className = 'error';
+                statusEl.textContent = '❌ SERVER LÄUFT NICHT!';
+                resultsEl.textContent = `Fehler: ${error.message}\n\n` +
+                    `LÖSUNGEN:\n` +
+                    `1. Server starten: cd C:\\Users\\lia\\Desktop\\DBI0.2\\Web && dotnet run\n` +
+                    `2. Prüfe ob Port belegt: netstat -ano | findstr ":5200"\n` +
+                    `3. Prüfe ob Docker läuft (für Datenbanken)\n\n` +
+                    `Wenn Server läuft, aber Test fehlschlägt:\n` +
+                    `→ CORS-Problem, öffne direkt: http://localhost:5200`;
+            }
+        }
+
+        async function testAPI() {
+            const statusEl = document.getElementById('status');
+            const resultsEl = document.getElementById('results');
+            
+            statusEl.className = 'waiting';
+            statusEl.textContent = '⏳ Teste API Endpunkt...';
+            
+            try {
+                const response = await fetch('http://localhost:5200/api/ausleihung');
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    statusEl.className = 'success';
+                    statusEl.textContent = `✅ API FUNKTIONIERT! (${data.length} Einträge gefunden)`;
+                    resultsEl.textContent = `✓ API erreichbar\n✓ MongoDB verbunden\n✓ ${data.length} Ausleihungen geladen\n\n` +
+                        `Erste 3 Einträge:\n${JSON.stringify(data.slice(0, 3), null, 2)}`;
+                } else {
+                    statusEl.className = 'error';
+                    statusEl.textContent = `⚠️ API Fehler: ${response.status}`;
+                    const text = await response.text();
+                    resultsEl.textContent = `Status: ${response.status}\nAntwort: ${text}`;
+                }
+            } catch (error) {
+                statusEl.className = 'error';
+                statusEl.textContent = '❌ API nicht erreichbar!';
+                resultsEl.textContent = `Fehler: ${error.message}\n\n` +
+                    `Mögliche Ursachen:\n` +
+                    `1. Web-Server läuft nicht\n` +
+                    `2. MongoDB läuft nicht (start-databases.bat)\n` +
+                    `3. Verbindungsfehler in MongoContext.cs`;
+            }
+        }
+
+        window.addEventListener('load', () => {
+            setTimeout(testServer, 500);
+        });
+    </script>
+</body>
+</html>
+
